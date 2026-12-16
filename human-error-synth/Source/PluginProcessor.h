@@ -41,6 +41,7 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     static const std::vector<Preset>& presets();
+    void randomise (bool wild); // false = MUTATE (nudge), true = ERROR (new patch)
 
 private:
     void handleMidi (const juce::MidiMessage&);

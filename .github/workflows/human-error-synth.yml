@@ -34,12 +34,17 @@ jobs:
       - name: Validate AU (same test Logic runs)
         run: auval -strict -v aumu HmEr Wwfd
 
-      - name: Package
+      - name: Build double-click installer (.pkg)
         run: |
           ART=build/HumanError_artefacts/Release
-          mkdir -p dist
-          cp -R "$ART/AU/Human Error.component" dist/
-          cp -R "$ART/VST3/Human Error.vst3" dist/
+          ROOT=pkgroot
+          mkdir -p "$ROOT/Library/Audio/Plug-Ins/Components" "$ROOT/Library/Audio/Plug-Ins/VST3" pkgscripts dist
+          cp -R "$ART/AU/Human Error.component" "$ROOT/Library/Audio/Plug-Ins/Components/"
+          cp -R "$ART/VST3/Human Error.vst3" "$ROOT/Library/Audio/Plug-Ins/VST3/"
+          cp packaging/postinstall pkgscripts/postinstall
+          chmod +x pkgscripts/postinstall
+          pkgbuild --root "$ROOT" --identifier com.wherewefade.humanerror --version 1.1.0 \
+            --install-location / --scripts pkgscripts "dist/Human Error Installer.pkg"
           cp INSTALL.txt dist/
           ditto -c -k --keepParent dist HumanError-mac.zip
 

@@ -5,6 +5,16 @@ the Where We Fade world, where the machines banned human imperfection, so the co
 
 ![UI](demos/ui.png)
 
+## Fast sound design (start here)
+- **SCULPT macros** work on top of any preset:
+  - **Tone:** dark ↔ bright (cutoff + envelope)
+  - **Grit:** drive, crush, wobble
+  - **Space:** delay + reverb
+  - **Motion:** filter sweep, drift, width
+- **MUTATE** nudges every knob a little, giving you a cousin of the current sound. Click it repeatedly to wander.
+- **ERROR** rolls a whole new patch, inside musical ranges so it always plays.
+- Hear it: `demos/HumanError_macros_and_dice.mp3`
+
 ## Sound engine
 - **2 oscillators** (saw / square / triangle / sine, anti-aliased), osc 2 semi + fine, **FM** (osc 2 → osc 1)
 - **Unison** up to 7 voices with stereo spread, **sub** and **noise**
@@ -30,12 +40,22 @@ the Where We Fade world, where the machines banned human imperfection, so the co
 | Chrome Arp | bright plucky arp |
 | Last Human | warm drifting analog poly |
 | Overclock | wide distorted mono rave lead |
+| Wire Bell | crushed FM bell |
+| Halo Saw Pad | huge airy supersaw pad |
+| Pocket Lead | thin crushed square lead with glide |
+| Fried Pluck | overdriven saw pluck |
+| Lullaby Static | drifting, noisy music box |
+| Hoover Protest | detuned rave hoover with glide |
+| Concrete Sub | clean, deep sine sub |
+| Dub Chord | dub stab into a long dotted-quarter delay |
+| Scanner Sweep | slow resonant LFO filter sweep |
+| Rubber Acid | square-wave acid, extra squelch |
 
 Listen first: `demos/HumanError_preset_reel.mp3` (all presets back to back) or the individual files in `demos/`.
 
 ## Getting it into Logic
 GitHub Actions builds it on a Mac (`.github/workflows/human-error-synth.yml`), runs Apple's `auval`
-validation, and uploads **HumanError-mac.zip** as a build artifact. Download it from the workflow run, then follow `INSTALL.txt`.
+validation, and uploads **HumanError-mac.zip** containing a double-click **Human Error Installer.pkg**. See `INSTALL.txt`.
 
 ### Build it yourself on a Mac
 ```bash

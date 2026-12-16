@@ -75,6 +75,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout HumanErrorProcessor::createL
     fl ("reverbSize", "Reverb Size", 0, 1, 0.6f);
     fl ("volume", "Volume", -24.0f, 6.0f, -3.0f);
 
+    // macros: offsets on top of whatever preset is loaded
+    fl ("macroTone", "Tone", -1, 1, 0);
+    fl ("macroGrit", "Grit", 0, 1, 0);
+    fl ("macroSpace", "Space", 0, 1, 0);
+    fl ("macroMotion", "Motion", 0, 1, 0);
+
     return { p.begin(), p.end() };
 }
 
@@ -129,6 +135,40 @@ const std::vector<Preset>& HumanErrorProcessor::presets()
             {"aAttack",0.02f}, {"aSustain",0.8f}, {"aRelease",0.6f}, {"reverbMix",0.3f} } },
         { "Overclock", { {"osc2Semi",-12}, {"unison",7}, {"detune",0.7f}, {"mono",1}, {"glide",0.15f},
             {"cutoff",3000}, {"reso",0.3f}, {"drive",0.9f}, {"reverbMix",0.2f} } },
+        // ---- underground lane
+        { "Wire Bell", { {"osc1Wave",2}, {"osc2Semi",12}, {"osc2Fine",0}, {"fm",0.7f}, {"oscMix",0.1f}, {"unison",1},
+            {"sub",0}, {"cutoff",8000}, {"filterEnv",0}, {"aAttack",0.001f}, {"aDecay",0.5f}, {"aSustain",0},
+            {"aRelease",0.6f}, {"crush",0.25f}, {"reverbMix",0.4f}, {"delayMix",0.3f}, {"volume",3} } },
+        { "Halo Saw Pad", { {"unison",7}, {"detune",0.45f}, {"sub",0}, {"cutoff",5000}, {"reso",0.1f},
+            {"filterEnv",0.1f}, {"aAttack",0.4f}, {"aSustain",0.9f}, {"aRelease",1.8f}, {"reverbMix",0.55f},
+            {"reverbSize",0.9f}, {"drift",0.3f}, {"volume",-5} } },
+        { "Pocket Lead", { {"osc1Wave",1}, {"oscMix",0}, {"unison",1}, {"sub",0.15f}, {"mono",1}, {"glide",0.06f},
+            {"cutoff",4500}, {"reso",0.15f}, {"filterEnv",0.1f}, {"crush",0.35f}, {"drive",0.3f},
+            {"lfoRate",5}, {"lfoPitch",0.03f}, {"delayMix",0.2f}, {"reverbMix",0.15f} } },
+        { "Fried Pluck", { {"unison",3}, {"detune",0.25f}, {"cutoff",1200}, {"reso",0.25f}, {"filterEnv",0.6f},
+            {"fAttack",0.001f}, {"fDecay",0.12f}, {"fSustain",0}, {"aAttack",0.001f}, {"aDecay",0.25f},
+            {"aSustain",0}, {"aRelease",0.15f}, {"drive",0.8f}, {"reverbMix",0.2f}, {"delayMix",0.15f} } },
+        { "Lullaby Static", { {"osc1Wave",3}, {"osc2Wave",2}, {"osc2Semi",12}, {"osc2Fine",0}, {"oscMix",0.25f},
+            {"unison",1}, {"sub",0}, {"noise",0.08f}, {"cutoff",6000}, {"filterEnv",0}, {"aAttack",0.002f},
+            {"aDecay",0.8f}, {"aSustain",0}, {"aRelease",1.0f}, {"drift",0.9f}, {"crush",0.3f},
+            {"reverbMix",0.5f}, {"volume",1} } },
+        // ---- techno lane
+        { "Hoover Protest", { {"unison",7}, {"detune",0.8f}, {"mono",1}, {"glide",0.2f}, {"lfoRate",4.5f},
+            {"lfoPitch",0.05f}, {"cutoff",2500}, {"reso",0.2f}, {"drive",0.5f}, {"sub",0.3f}, {"reverbMix",0.25f} } },
+        { "Concrete Sub", { {"osc1Wave",3}, {"oscMix",0}, {"unison",1}, {"sub",0.6f}, {"cutoff",400}, {"reso",0},
+            {"filterEnv",0}, {"keyTrack",0}, {"mono",1}, {"drive",0.2f}, {"aAttack",0.002f}, {"aRelease",0.05f},
+            {"reverbMix",0}, {"delayMix",0}, {"drift",0.05f}, {"volume",0} } },
+        { "Dub Chord", { {"osc1Wave",1}, {"osc2Wave",2}, {"osc2Fine",4}, {"unison",2}, {"detune",0.1f},
+            {"cutoff",600}, {"reso",0.35f}, {"filterEnv",0.5f}, {"fDecay",0.25f}, {"fSustain",0},
+            {"aAttack",0.001f}, {"aDecay",0.5f}, {"aSustain",0}, {"aRelease",0.4f}, {"delayMix",0.5f},
+            {"delayFb",0.7f}, {"delayTime",4}, {"reverbMix",0.4f}, {"volume",-1} } },
+        { "Scanner Sweep", { {"osc2Semi",7}, {"osc2Fine",0}, {"unison",3}, {"detune",0.2f}, {"cutoff",400},
+            {"reso",0.6f}, {"filterEnv",0}, {"lfoRate",0.12f}, {"lfoFilter",0.6f}, {"aAttack",0.5f},
+            {"aSustain",1}, {"aRelease",1.5f}, {"reverbMix",0.45f}, {"volume",0} } },
+        { "Rubber Acid", { {"osc1Wave",1}, {"oscMix",0}, {"unison",1}, {"sub",0}, {"cutoff",280}, {"reso",0.9f},
+            {"filterEnv",0.55f}, {"keyTrack",0.3f}, {"fAttack",0.001f}, {"fDecay",0.3f}, {"fSustain",0.05f},
+            {"aAttack",0.001f}, {"aDecay",0.3f}, {"aSustain",0.7f}, {"aRelease",0.08f}, {"mono",1},
+            {"glide",0.08f}, {"drive",0.7f}, {"crush",0.15f}, {"delayMix",0.2f}, {"volume",-6} } },
     };
     return list;
 }
@@ -173,15 +213,16 @@ he::VoiceParams HumanErrorProcessor::snapshot()
     p.sub = param ("sub");
     p.noise = param ("noise");
     p.unison = (int) param ("unison");
-    p.detune = param ("detune");
-    p.drift = param ("drift");
-    p.cutoff = cutoffSmoothed.getCurrentValue();
-    p.reso = param ("reso");
-    p.filterEnv = param ("filterEnv");
+    const float tone = param ("macroTone"), grit = param ("macroGrit"), motion = param ("macroMotion");
+    p.detune = juce::jmin (1.0f, param ("detune") + motion * 0.25f);
+    p.drift = juce::jmin (1.0f, param ("drift") + grit * 0.3f + motion * 0.4f);
+    p.cutoff = cutoffSmoothed.getCurrentValue() * std::exp2 (tone * 3.0f);
+    p.reso = juce::jmin (0.95f, param ("reso") + grit * 0.1f);
+    p.filterEnv = juce::jlimit (-1.0f, 1.0f, param ("filterEnv") + tone * 0.25f);
     p.keyTrack = param ("keyTrack");
     p.glideTime = param ("glide");
-    p.lfoPitch = juce::jmin (1.0f, param ("lfoPitch") + modWheel * 0.15f);
-    p.lfoFilter = param ("lfoFilter");
+    p.lfoPitch = juce::jmin (1.0f, param ("lfoPitch") + modWheel * 0.15f + motion * 0.04f);
+    p.lfoFilter = juce::jmin (1.0f, param ("lfoFilter") + motion * 0.5f);
     p.bend = bendSemis;
     return p;
 }
@@ -320,8 +361,9 @@ void HumanErrorProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     renderRange (cursor, numSamples);
 
     // ------------------------------------------------ character: drive + crush
-    const float drive = param ("drive");
-    const float crush = param ("crush");
+    const float gritM = param ("macroGrit"), spaceM = param ("macroSpace");
+    const float drive = juce::jmin (1.0f, param ("drive") + gritM * 0.7f);
+    const float crush = juce::jmin (1.0f, param ("crush") + gritM * 0.35f);
     const float pre = 1.0f + drive * drive * 24.0f;
     const float post = 1.0f / (1.0f + drive * 1.6f);
     const float hold = 1.0f + crush * crush * 24.0f;
@@ -347,7 +389,8 @@ void HumanErrorProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
             if (auto b = pos->getBpm()) bpm = *b;
     static const float beatsTable[] { 0.25f, 0.5f, 0.75f, 1.0f, 1.5f };
     const float delaySecs = juce::jmin (2.9f, (float) (60.0 / bpm) * beatsTable[juce::jlimit (0, 4, (int) param ("delayTime"))]);
-    const float dMix = param ("delayMix"), fb = param ("delayFb");
+    const float dMix = juce::jmin (1.0f, param ("delayMix") + spaceM * 0.45f);
+    const float fb = juce::jmin (0.9f, param ("delayFb") + spaceM * 0.3f);
     const int dlen = delayBuf.getNumSamples();
     auto* dL = delayBuf.getWritePointer (0);
     auto* dR = delayBuf.getWritePointer (1);
@@ -372,11 +415,11 @@ void HumanErrorProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     }
 
     // ------------------------------------------------ reverb
-    const float rMix = param ("reverbMix");
+    const float rMix = juce::jmin (1.0f, param ("reverbMix") + spaceM * 0.6f);
     if (rMix > 0.001f)
     {
         juce::Reverb::Parameters rp;
-        rp.roomSize = 0.5f + 0.49f * param ("reverbSize");
+        rp.roomSize = 0.5f + 0.49f * juce::jmin (1.0f, param ("reverbSize") + spaceM * 0.4f);
         rp.damping = 0.45f;
         rp.wetLevel = rMix * 0.6f;
         rp.dryLevel = 1.0f - rMix * 0.5f;
@@ -399,6 +442,74 @@ void HumanErrorProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     }
     if (numCh == 1)
         for (int i = 0; i < numSamples; ++i) L[i] = 0.5f * (L[i] + R[i]);
+}
+
+// ============================================================== mutate / error
+void HumanErrorProcessor::randomise (bool wild)
+{
+    juce::Random r;
+    auto set = [this] (const char* id, float value)
+    {
+        if (auto* p = apvts.getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 (value));
+    };
+    auto setNorm = [this] (const juce::String& id, float norm)
+    {
+        if (auto* p = apvts.getParameter (id)) p->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, norm));
+    };
+    auto rnd = [&r] (float lo, float hi) { return lo + (hi - lo) * r.nextFloat(); };
+
+    if (! wild) // MUTATE: nudge every continuous knob a little, keep the character
+    {
+        static const juce::StringArray skip { "volume", "macroTone", "macroGrit", "macroSpace", "macroMotion",
+                                              "osc2Semi", "unison", "delayTime", "osc1Wave", "osc2Wave", "mono" };
+        for (auto* p : getParameters())
+            if (auto* rp = dynamic_cast<juce::AudioParameterFloat*> (p))
+                if (! skip.contains (rp->getParameterID()))
+                    setNorm (rp->getParameterID(), rp->convertTo0to1 (rp->get()) + (r.nextFloat() * 2.0f - 1.0f) * 0.12f);
+        return;
+    }
+
+    // ERROR: roll a whole new patch, but inside musical ranges so it always plays
+    static const int semis[] { -12, -12, -7, 0, 0, 0, 5, 7, 7, 12, 12, 19, 24 };
+    set ("osc1Wave", (float) r.nextInt (4));
+    set ("osc2Wave", (float) r.nextInt (4));
+    set ("osc2Semi", (float) semis[r.nextInt ((int) std::size (semis))]);
+    set ("osc2Fine", rnd (-15, 15));
+    set ("oscMix", rnd (0, 1));
+    set ("fm", r.nextFloat() < 0.35f ? rnd (0.1f, 0.7f) : 0.0f);
+    set ("sub", rnd (0, 0.6f));
+    set ("noise", r.nextFloat() < 0.3f ? rnd (0, 0.3f) : 0.0f);
+    set ("unison", (float) (1 + r.nextInt (7)));
+    set ("detune", rnd (0.05f, 0.6f));
+    set ("drift", rnd (0.05f, 0.8f));
+    set ("cutoff", std::exp2 (rnd (7.5f, 13.5f)));   // ~180 Hz .. ~11 kHz
+    set ("reso", rnd (0, 0.8f));
+    set ("filterEnv", rnd (-0.2f, 0.8f));
+    set ("keyTrack", rnd (0.2f, 0.8f));
+
+    const bool pluck = r.nextFloat() < 0.5f;
+    set ("aAttack", pluck ? rnd (0.001f, 0.01f) : rnd (0.001f, 1.0f));
+    set ("aDecay", rnd (0.08f, 1.2f));
+    set ("aSustain", pluck ? rnd (0, 0.2f) : rnd (0.5f, 1.0f));
+    set ("aRelease", rnd (0.05f, 1.5f));
+    set ("fAttack", rnd (0.001f, 0.4f));
+    set ("fDecay", rnd (0.05f, 1.0f));
+    set ("fSustain", rnd (0, 0.6f));
+    set ("fRelease", rnd (0.05f, 1.0f));
+
+    set ("lfoRate", std::exp2 (rnd (-3.0f, 3.0f)));
+    set ("lfoPitch", r.nextFloat() < 0.3f ? rnd (0, 0.05f) : 0.0f);
+    set ("lfoFilter", r.nextFloat() < 0.5f ? rnd (0, 0.5f) : 0.0f);
+    const bool mono = r.nextFloat() < 0.3f;
+    set ("mono", mono ? 1.0f : 0.0f);
+    set ("glide", mono ? rnd (0, 0.2f) : 0.0f);
+    set ("drive", rnd (0, 0.9f));
+    set ("crush", r.nextFloat() < 0.3f ? rnd (0.1f, 0.6f) : 0.0f);
+    set ("delayTime", (float) r.nextInt (5));
+    set ("delayMix", rnd (0, 0.4f));
+    set ("delayFb", rnd (0.2f, 0.7f));
+    set ("reverbMix", rnd (0, 0.5f));
+    set ("reverbSize", rnd (0.3f, 0.95f));
 }
 
 // ============================================================== programs / state

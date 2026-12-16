@@ -48,5 +48,7 @@ private:
     std::vector<Panel> panels;
     juce::ComboBox presetBox;
     juce::TextButton prevBtn { "<" }, nextBtn { ">" };
+    juce::TextButton mutateBtn { "MUTATE" }, errorBtn { "ERROR" };
+    juce::Rectangle<int> dicePanel;
     int shownProgram = -1;
 };

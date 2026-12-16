@@ -123,6 +123,7 @@ HumanErrorEditor::HumanErrorEditor (HumanErrorProcessor& p)
 {
     setLookAndFeel (&lnf);
 
+    addPanel ("SCULPT  //  MACROS - TURN THESE FIRST", 4, { "macroTone", "macroGrit", "macroSpace", "macroMotion" });
     addPanel ("OSCILLATORS", 6, { "osc1Wave", "osc2Wave", "osc2Semi", "osc2Fine", "oscMix", "fm",
                                   "sub", "noise", "unison", "detune" });
     addPanel ("FILTER / LADDER", 2, { "cutoff", "reso", "filterEnv", "keyTrack" });
@@ -148,13 +149,21 @@ HumanErrorEditor::HumanErrorEditor (HumanErrorProcessor& p)
     };
     prevBtn.onClick = [step] { step (-1); };
     nextBtn.onClick = [step] { step (1); };
+    mutateBtn.setTooltip ("Nudge every knob a little: a cousin of the current sound");
+    errorBtn.setTooltip ("Roll a brand new patch (always playable)");
+    mutateBtn.onClick = [this] { proc.randomise (false); };
+    errorBtn.onClick  = [this] { proc.randomise (true); };
+    errorBtn.setColour (juce::TextButton::buttonColourId, col::signal);
+    errorBtn.setColour (juce::TextButton::textColourOffId, col::bg);
+    addAndMakeVisible (mutateBtn);
+    addAndMakeVisible (errorBtn);
     addAndMakeVisible (presetBox);
     addAndMakeVisible (prevBtn);
     addAndMakeVisible (nextBtn);
     refreshPresetBox();
     startTimerHz (5);
 
-    setSize (1000, 600);
+    setSize (1000, 740);
 }
 
 HumanErrorEditor::~HumanErrorEditor() { setLookAndFeel (nullptr); }
@@ -187,13 +196,21 @@ void HumanErrorEditor::paint (juce::Graphics& g)
     g.setFont (col::mono (11.0f));
     g.drawText ("UNAUTHORIZED SOUND  //  WHERE WE FADE", 40, 44, 360, 14, juce::Justification::centredLeft);
 
+    g.setColour (col::panel);
+    g.fillRoundedRectangle (dicePanel.toFloat(), 6.0f);
+    g.setColour (col::edge);
+    g.drawRoundedRectangle (dicePanel.toFloat().reduced (0.5f), 6.0f, 1.0f);
+    g.setColour (col::signal);
+    g.setFont (col::mono (11.0f, true));
+    g.drawText ("DICE", dicePanel.getX() + 12, dicePanel.getY() + 6, 100, 16, juce::Justification::centredLeft);
+
     for (auto& p : panels)
     {
         g.setColour (col::panel);
         g.fillRoundedRectangle (p.bounds.toFloat(), 6.0f);
         g.setColour (col::edge);
         g.drawRoundedRectangle (p.bounds.toFloat().reduced (0.5f), 6.0f, 1.0f);
-        g.setColour (p.title == "HUMAN ERROR" ? col::signal : col::dim);
+        g.setColour (p.title == "HUMAN ERROR" || p.title.startsWith ("SCULPT") ? col::signal : col::dim);
         g.setFont (col::mono (11.0f, true));
         g.drawText (p.title, p.bounds.getX() + 12, p.bounds.getY() + 6, p.bounds.getWidth() - 24, 16,
                     juce::Justification::centredLeft);
@@ -223,6 +240,15 @@ void HumanErrorEditor::resized()
     area.removeFromTop (6);
 
     const int gap = 10;
+    auto macroRow = area.removeFromTop (130);
+    area.removeFromTop (gap);
+    dicePanel = macroRow.removeFromRight (230);
+    {
+        auto d = dicePanel.reduced (12).withTrimmedTop (18);
+        mutateBtn.setBounds (d.removeFromTop (d.getHeight() / 2).reduced (0, 4));
+        errorBtn.setBounds (d.reduced (0, 4));
+    }
+    macroRow.removeFromRight (gap);
     auto row1 = area.removeFromTop ((area.getHeight() - gap) / 2);
     area.removeFromTop (gap);
     auto row2 = area;
@@ -248,19 +274,20 @@ void HumanErrorEditor::resized()
         }
     };
 
+    place (panels[0], macroRow);
     const int w = row1.getWidth();
-    place (panels[0], row1.removeFromLeft ((int) (w * 0.56f)));
+    place (panels[1], row1.removeFromLeft ((int) (w * 0.56f)));
     row1.removeFromLeft (gap);
-    place (panels[2], row1.removeFromRight ((int) (w * 0.12f)));
+    place (panels[3], row1.removeFromRight ((int) (w * 0.12f)));
     row1.removeFromRight (gap);
-    place (panels[1], row1);
+    place (panels[2], row1);
 
     const int w2 = row2.getWidth();
-    place (panels[3], row2.removeFromLeft ((int) (w2 * 0.25f)));
-    row2.removeFromLeft (gap);
     place (panels[4], row2.removeFromLeft ((int) (w2 * 0.25f)));
     row2.removeFromLeft (gap);
-    place (panels[5], row2.removeFromLeft ((int) (w2 * 0.21f)));
+    place (panels[5], row2.removeFromLeft ((int) (w2 * 0.25f)));
     row2.removeFromLeft (gap);
-    place (panels[6], row2);
+    place (panels[6], row2.removeFromLeft ((int) (w2 * 0.21f)));
+    row2.removeFromLeft (gap);
+    place (panels[7], row2);
 }
