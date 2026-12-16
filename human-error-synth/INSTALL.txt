@@ -1,0 +1,16 @@
+HUMAN ERROR - install on your Mac
+=================================
+
+1. Quit Logic Pro.
+2. Copy "Human Error.component" to:
+       ~/Library/Audio/Plug-Ins/Components/
+   (Finder > Go > Go to Folder..., paste the path above)
+3. This build is not notarized by Apple, so clear the download quarantine once.
+   Open Terminal and paste:
+       xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/"Human Error.component"
+4. Open Logic. It scans new plug-ins on launch.
+   New Software Instrument track > Instrument slot > AU Instruments > Where We Fade > Human Error
+5. Presets: use the dropdown at the top of the plug-in, or Logic's preset menu.
+
+If Logic says it failed validation: Logic Pro > Settings > Plug-in Manager,
+select Human Error, click "Reset & Rescan Selection".

@@ -1,0 +1,49 @@
+name: Human Error synth (macOS AU build)
+
+on:
+  push:
+    paths:
+      - "human-error-synth/**"
+      - ".github/workflows/human-error-synth.yml"
+  workflow_dispatch:
+
+jobs:
+  build-mac:
+    runs-on: macos-14
+    defaults:
+      run:
+        working-directory: human-error-synth
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (universal: Apple Silicon + Intel)
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Sign (ad-hoc) and install for validation
+        run: |
+          ART=build/HumanError_artefacts/Release
+          codesign --force --deep -s - "$ART/AU/Human Error.component"
+          codesign --force --deep -s - "$ART/VST3/Human Error.vst3"
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "$ART/AU/Human Error.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+
+      - name: Validate AU (same test Logic runs)
+        run: auval -strict -v aumu HmEr Wwfd
+
+      - name: Package
+        run: |
+          ART=build/HumanError_artefacts/Release
+          mkdir -p dist
+          cp -R "$ART/AU/Human Error.component" dist/
+          cp -R "$ART/VST3/Human Error.vst3" dist/
+          cp INSTALL.txt dist/
+          ditto -c -k --keepParent dist HumanError-mac.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HumanError-mac
+          path: human-error-synth/HumanError-mac.zip
